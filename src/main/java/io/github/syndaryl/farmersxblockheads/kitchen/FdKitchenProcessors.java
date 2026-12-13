@@ -5,11 +5,16 @@ import net.blay09.mods.cookingforblockheads.api.KitchenItemProcessor;
 import net.blay09.mods.cookingforblockheads.api.KitchenOperation;
 import net.blay09.mods.cookingforblockheads.block.CounterBlock;
 import net.blay09.mods.cookingforblockheads.compat.FarmersDelightCookingPotItemProcessor;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.blay09.mods.cookingforblockheads.tag.ModBlockTags;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
@@ -28,11 +33,10 @@ import java.util.List;
  *
  * <p>Rules (kept from the 1.20.1 mod):
  * <ul>
- *   <li>Cooking pot: works only when heated (FD's own heat check: a heat source, or a heat conductor
- *   over one). CFB has a fallback processor for the pot that ignores heat; a real capability always
- *   wins over it, so an unheated pot returns {@link #INACTIVE} to suppress it. Side effect: an
- *   unheated pot still links neighbouring blocks into the kitchen, it just cannot cook.</li>
- *   <li>Skillet: joins the kitchen only when heated. It has no FD recipe type, so it processes nothing.</li>
+ *   <li>Cooking pot: joins only when heated (FD's heat check) or on a CFB block; cooks only when heated.
+ *   CFB has a fallback processor that adds every pot, so {@code KitchenImplMixin} drops pots that fail
+ *   the join rule.</li>
+ *   <li>Skillet: same join rule. It has no FD recipe type, so it processes nothing.</li>
  *   <li>Cutting board: joins the kitchen and handles cutting recipes only when a CFB counter
  *   (any colour) is directly below it.</li>
  * </ul>
@@ -41,6 +45,8 @@ public final class FdKitchenProcessors {
     /** Same name and type as CFB's own registration, so NeoForge hands back the same capability. */
     public static final BlockCapability<KitchenItemProcessor, Void> KITCHEN_ITEM_PROCESSOR = BlockCapability.createVoid(
             ResourceLocation.fromNamespaceAndPath("cookingforblockheads", "kitchen_item_processor"), KitchenItemProcessor.class);
+
+    private static final String CFB_NAMESPACE = "cookingforblockheads";
 
     /** Present in the kitchen but able to process nothing. */
     public static final KitchenItemProcessor INACTIVE = new SimpleProcessor(null);
@@ -54,9 +60,36 @@ public final class FdKitchenProcessors {
         event.registerBlockEntity(KITCHEN_ITEM_PROCESSOR, ModBlockEntityTypes.CUTTING_BOARD.get(), (board, ctx) -> cuttingBoard(board));
     }
 
+    /**
+     * Pot and skillet join the kitchen only when heated (FD's heat check) or sitting on a CFB block.
+     */
+    public static boolean cookwareJoins(@Nullable Level level, BlockPos pos, boolean heated) {
+        return level != null && (heated
+                || CFB_NAMESPACE.equals(BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos.below()).getBlock()).getNamespace()));
+    }
+
+    /** Pot and skillet sink 1px into any CFB block except a cooking table. */
+    public static boolean seatsCookware(BlockGetter level, BlockPos pos) {
+        final BlockState below = level.getBlockState(pos.below());
+        return CFB_NAMESPACE.equals(BuiltInRegistries.BLOCK.getKey(below.getBlock()).getNamespace())
+                && !below.is(ModBlockTags.COOKING_TABLES);
+    }
+
+    public static boolean onCounter(BlockGetter level, BlockPos pos) {
+        return level.getBlockState(pos.below()).getBlock() instanceof CounterBlock;
+    }
+
+    @Nullable
     private static KitchenItemProcessor cookingPot(CookingPotBlockEntity pot) {
         final Level level = pot.getLevel();
-        if (level == null || !pot.isHeated(level, pot.getBlockPos())) {
+        if (level == null) {
+            return null;
+        }
+        final boolean heated = pot.isHeated(level, pot.getBlockPos());
+        if (!cookwareJoins(level, pot.getBlockPos(), heated)) {
+            return null; // CFB's fallback would still add it; KitchenImplMixin keeps it out.
+        }
+        if (!heated) {
             return INACTIVE;
         }
         final var itemHandler = level.getCapability(Capabilities.ItemHandler.BLOCK, pot.getBlockPos(), Direction.UP);
@@ -70,13 +103,13 @@ public final class FdKitchenProcessors {
     @Nullable
     private static KitchenItemProcessor skillet(SkilletBlockEntity skillet) {
         final Level level = skillet.getLevel();
-        return level != null && skillet.isHeated(level, skillet.getBlockPos()) ? INACTIVE : null;
+        return level != null && cookwareJoins(level, skillet.getBlockPos(), skillet.isHeated(level, skillet.getBlockPos())) ? INACTIVE : null;
     }
 
     @Nullable
     private static KitchenItemProcessor cuttingBoard(CuttingBoardBlockEntity board) {
         final Level level = board.getLevel();
-        if (level == null || !(level.getBlockState(board.getBlockPos().below()).getBlock() instanceof CounterBlock)) {
+        if (level == null || !onCounter(level, board.getBlockPos())) {
             return null;
         }
         return new SimpleProcessor(ModRecipeTypes.CUTTING.get());

@@ -6,7 +6,14 @@
   "mixins": [
     "CraftingContextAccessor",
     "CraftingOperationMixin",
+    "CookwareShapeMixin",
+    "CuttingBoardBlockMixin",
+    "KitchenImplMixin",
     "KitchenMenuMixin"
+  ],
+  "client": [
+    "CuttingBoardRendererMixin",
+    "SkilletRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
