@@ -1,6 +1,7 @@
 package io.github.syndaryl.farmersxblockheads;
 
 import com.mojang.logging.LogUtils;
+import io.github.syndaryl.farmersxblockheads.kitchen.FdKitchenCompat;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -22,6 +23,7 @@ public final class FarmersXBlockheads {
 
     public FarmersXBlockheads(IEventBus modBus, ModContainer container) {
         LOGGER.info("Farmer's Delight x Cooking for Blockheads loading");
+        FdKitchenCompat.init(modBus);
     }
 
     public static ResourceLocation id(String path) {

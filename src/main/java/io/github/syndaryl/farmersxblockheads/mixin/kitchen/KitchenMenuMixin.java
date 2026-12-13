@@ -1,0 +1,25 @@
+package io.github.syndaryl.farmersxblockheads.mixin.kitchen;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import io.github.syndaryl.farmersxblockheads.kitchen.KitchenIngredients;
+import net.blay09.mods.cookingforblockheads.menu.KitchenMenu;
+import net.minecraft.core.NonNullList;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+
+/**
+ * Client side: shows the cutting tool in the 3x3 preview (red when missing) and keeps the
+ * locked-input list the same length as the server's ingredient list.
+ */
+@Mixin(KitchenMenu.class)
+public abstract class KitchenMenuMixin {
+    @WrapOperation(
+            method = {"updateMatrixSlots", "setLockedInput"},
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/crafting/Recipe;getIngredients()Lnet/minecraft/core/NonNullList;"))
+    private NonNullList<Ingredient> farmers_x_blockheads$withTool(Recipe<?> recipe, Operation<NonNullList<Ingredient>> original) {
+        return KitchenIngredients.extend(recipe, original.call(recipe));
+    }
+}

@@ -1,2 +1,4 @@
 {
+  "tooltip.farmers_x_blockheads.missing_cutting_board": "Needs a Cutting Board on a counter",
+  "tooltip.farmers_x_blockheads.missing_heated_cooking_pot": "Needs a Cooking Pot on a heat source"
 }

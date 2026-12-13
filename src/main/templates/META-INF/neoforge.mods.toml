@@ -45,3 +45,7 @@ type = "required"
 versionRange = "${fd_version_range}"
 ordering = "AFTER"
 side = "BOTH"
+
+# Kitchen recipe support (cutting tool as a kitchen ingredient).
+[[mixins]]
+config = "farmers_x_blockheads.kitchen.mixins.json"
