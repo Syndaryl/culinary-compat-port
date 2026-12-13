@@ -36,7 +36,8 @@ import java.util.List;
  *   <li>Cooking pot: joins only when heated (FD's heat check) or on a CFB block; cooks only when heated.
  *   CFB has a fallback processor that adds every pot, so {@code KitchenImplMixin} drops pots that fail
  *   the join rule.</li>
- *   <li>Skillet: same join rule. It has no FD recipe type, so it processes nothing.</li>
+ *   <li>Skillet: same join rule. Cooks furnace recipes (via FD's campfire recipe) only when heated.</li>
+ *   <li>Stove: cooks furnace recipes when lit and nothing sits on top.</li>
  *   <li>Cutting board: joins the kitchen and handles cutting recipes only when a CFB counter
  *   (any colour) is directly below it.</li>
  * </ul>
@@ -58,6 +59,8 @@ public final class FdKitchenProcessors {
         event.registerBlockEntity(KITCHEN_ITEM_PROCESSOR, ModBlockEntityTypes.COOKING_POT.get(), (pot, ctx) -> cookingPot(pot));
         event.registerBlockEntity(KITCHEN_ITEM_PROCESSOR, ModBlockEntityTypes.SKILLET.get(), (skillet, ctx) -> skillet(skillet));
         event.registerBlockEntity(KITCHEN_ITEM_PROCESSOR, ModBlockEntityTypes.CUTTING_BOARD.get(), (board, ctx) -> cuttingBoard(board));
+        // Already a kitchen connector by CFB's tag; this lets it cook too (when lit and uncovered).
+        event.registerBlockEntity(KITCHEN_ITEM_PROCESSOR, ModBlockEntityTypes.STOVE.get(), (stove, ctx) -> new FireCookingProcessor.Stove(stove));
     }
 
     /**
@@ -103,7 +106,7 @@ public final class FdKitchenProcessors {
     @Nullable
     private static KitchenItemProcessor skillet(SkilletBlockEntity skillet) {
         final Level level = skillet.getLevel();
-        return level != null && cookwareJoins(level, skillet.getBlockPos(), skillet.isHeated(level, skillet.getBlockPos())) ? INACTIVE : null;
+        return level != null && cookwareJoins(level, skillet.getBlockPos(), skillet.isHeated(level, skillet.getBlockPos())) ? new FireCookingProcessor.Skillet(skillet) : null;
     }
 
     @Nullable

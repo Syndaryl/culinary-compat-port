@@ -7,6 +7,7 @@ import net.blay09.mods.cookingforblockheads.api.event.PopulateCookingRegistryEve
 import net.blay09.mods.cookingforblockheads.registry.CookingForBlockheadsRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.neoforged.bus.api.IEventBus;
 import vectorwing.farmersdelight.common.crafting.CookingPotRecipe;
 import vectorwing.farmersdelight.common.crafting.CuttingBoardRecipe;
@@ -26,6 +27,7 @@ import vectorwing.farmersdelight.common.registry.ModRecipeTypes;
 public final class FdKitchenCompat {
     public static final String MISSING_CUTTING_BOARD = "tooltip." + FarmersXBlockheads.MOD_ID + ".missing_cutting_board";
     public static final String MISSING_HEATED_POT = "tooltip." + FarmersXBlockheads.MOD_ID + ".missing_heated_cooking_pot";
+    public static final String MISSING_FIRE_COOKER = "tooltip." + FarmersXBlockheads.MOD_ID + ".missing_fire_cooker";
 
     private FdKitchenCompat() {
     }
@@ -45,6 +47,9 @@ public final class FdKitchenCompat {
         CookingForBlockheadsAPI.registerKitchenRecipeHandler(CuttingBoardRecipe.class, new CuttingBoardKitchenRecipeHandler());
         // Replaces CFB's pot handler (registered at its init) so a finished meal is served before more is cooked.
         CookingForBlockheadsAPI.registerKitchenRecipeHandler(CookingPotRecipe.class, new CookingPotKitchenRecipeHandler());
+        // Skillets and stoves take furnace recipes; a busy one passes the click to the next cooker.
+        CookingForBlockheadsAPI.registerKitchenRecipeHandler(SmeltingRecipe.class, new SmeltingKitchenRecipeHandler());
+        CookingForBlockheadsRegistry.registerProcessorRecipeType(RecipeType.SMELTING, Component.translatable(MISSING_FIRE_COOKER));
         CookingForBlockheadsRegistry.registerProcessorRecipeType(cutting, Component.translatable(MISSING_CUTTING_BOARD));
         // Replaces CFB's "Missing cooking pot to cook" so players know the pot needs heat.
         CookingForBlockheadsRegistry.registerProcessorRecipeType(ModRecipeTypes.COOKING.get(), Component.translatable(MISSING_HEATED_POT));

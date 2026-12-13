@@ -1,7 +1,11 @@
 {
   "tooltip.farmers_x_blockheads.missing_cutting_board": "Needs a Cutting Board on a counter",
-  "tooltip.farmers_x_blockheads.missing_heated_cooking_pot": "Needs a Cooking Pot on a heat source",
+  "tooltip.farmers_x_blockheads.missing_heated_cooking_pot": "Missing a Cooking Pot on a heat source",
+  "tooltip.farmers_x_blockheads.missing_fire_cooker": "Missing an Oven, a heated Skillet or a lit Stove",
   "gui.farmers_x_blockheads.served": "Served %s× %s from the cooking pot",
   "gui.farmers_x_blockheads.served_partly": "Served %s× %s; %s more still need a %s",
-  "gui.farmers_x_blockheads.needs_container": "Cooking pot is holding %3$s: needs %1$s× %2$s to serve it"
+  "gui.farmers_x_blockheads.needs_container": "Cooking pot is holding %3$s: needs %1$s× %2$s to serve it",
+  "gui.farmers_x_blockheads.moved_to": "Moved %s× %s to %s",
+  "gui.farmers_x_blockheads.cannot_fire_cook": "%s can't be cooked on a Skillet or Stove",
+  "gui.farmers_x_blockheads.fire_cooking_busy": "Every Skillet and Stove is busy"
 }
