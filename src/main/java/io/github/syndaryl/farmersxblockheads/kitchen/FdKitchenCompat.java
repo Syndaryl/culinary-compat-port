@@ -9,6 +9,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
+import io.github.syndaryl.farmersxblockheads.compat.dungeonsdelight.DungeonsDelightKitchen;
 import vectorwing.farmersdelight.common.crafting.CookingPotRecipe;
 import vectorwing.farmersdelight.common.crafting.CuttingBoardRecipe;
 import vectorwing.farmersdelight.common.crafting.DoughRecipe;
@@ -29,6 +31,9 @@ public final class FdKitchenCompat {
     public static final String MISSING_CUTTING_BOARD = "tooltip." + FarmersXBlockheads.MOD_ID + ".missing_cutting_board";
     public static final String MISSING_HEATED_POT = "tooltip." + FarmersXBlockheads.MOD_ID + ".missing_heated_cooking_pot";
     public static final String MISSING_FIRE_COOKER = "tooltip." + FarmersXBlockheads.MOD_ID + ".missing_fire_cooker";
+
+    /** Optional FD addons. Their compat classes are only touched when the addon is loaded. */
+    public static final boolean DUNGEONS_DELIGHT = ModList.get().isLoaded("dungeonsdelight");
 
     private FdKitchenCompat() {
     }
@@ -56,5 +61,9 @@ public final class FdKitchenCompat {
         // Replaces CFB's "Missing cooking pot to cook" so players know the pot needs heat.
         CookingForBlockheadsRegistry.registerProcessorRecipeType(ModRecipeTypes.COOKING.get(), Component.translatable(MISSING_HEATED_POT));
         CookingForBlockheadsRegistry.loadRecipesByType(event.getRecipeManager(), event.getRegistryAccess(), (RecipeType) cutting);
+
+        if (DUNGEONS_DELIGHT) {
+            DungeonsDelightKitchen.onPopulateCookingRegistry(event);
+        }
     }
 }

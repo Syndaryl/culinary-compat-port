@@ -6,6 +6,7 @@ import net.blay09.mods.cookingforblockheads.compat.KitchenCookingPotRecipeHandle
 import net.blay09.mods.cookingforblockheads.crafting.CraftingContext;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Recipe;
 import vectorwing.farmersdelight.common.crafting.CookingPotRecipe;
 
 import java.util.List;
@@ -18,6 +19,11 @@ import java.util.List;
 public class CookingPotKitchenRecipeHandler extends KitchenCookingPotRecipeHandler {
     @Override
     public ItemStack assemble(CraftingContext context, CookingPotRecipe recipe, List<IngredientToken> ingredientTokens, RegistryAccess registryAccess) {
+        return serveOrCook(context, recipe, ingredientTokens);
+    }
+
+    /** Shared by every pot handler: serve a finished meal if there is one, else move the ingredients in. */
+    public static ItemStack serveOrCook(CraftingContext context, Recipe<?> recipe, List<IngredientToken> ingredientTokens) {
         for (KitchenItemProcessor processor : context.getItemProcessors()) {
             if (!processor.canProcess(recipe.getType())) {
                 continue;

@@ -4,6 +4,10 @@
     {
       "id": "#farmersdelight:cabinets",
       "required": false
+    },
+    {
+      "id": "dungeonsdelight:wormwood_cabinet",
+      "required": false
     }
   ]
 }
