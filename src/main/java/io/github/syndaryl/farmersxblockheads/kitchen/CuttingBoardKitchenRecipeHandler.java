@@ -1,7 +1,10 @@
 package io.github.syndaryl.farmersxblockheads.kitchen;
 
 import io.github.syndaryl.farmersxblockheads.mixin.kitchen.CraftingContextAccessor;
+import net.blay09.mods.cookingforblockheads.api.CacheHint;
 import net.blay09.mods.cookingforblockheads.api.IngredientToken;
+import net.blay09.mods.cookingforblockheads.api.KitchenItemProvider;
+import org.jetbrains.annotations.Nullable;
 import net.blay09.mods.cookingforblockheads.api.KitchenRecipeHandler;
 import net.blay09.mods.cookingforblockheads.crafting.CraftingContext;
 import net.minecraft.core.RegistryAccess;
@@ -44,7 +47,7 @@ public class CuttingBoardKitchenRecipeHandler implements KitchenRecipeHandler<Cu
 
         final Player player = ((CraftingContextAccessor) context).farmers_x_blockheads$getPlayer();
         final IngredientToken inputToken = ingredientTokens.get(KitchenIngredients.CUTTING_INPUT);
-        final IngredientToken toolToken = ingredientTokens.get(KitchenIngredients.CUTTING_TOOL);
+        final IngredientToken toolToken = kitchenToolFirst(context, player, recipe, ingredientTokens.get(KitchenIngredients.CUTTING_TOOL));
 
         final ItemStack input = inputToken.consume();
         if (input.isEmpty()) {
@@ -75,6 +78,22 @@ public class CuttingBoardKitchenRecipeHandler implements KitchenRecipeHandler<Cu
             context.restore(results.get(i));
         }
         return results.get(0);
+    }
+
+    /**
+     * CFB searches the player's inventory first, which would wear the player's own knife while one sits
+     * on the kitchen's tool rack. Prefer any matching tool stored in the kitchen; fall back to CFB's pick.
+     */
+    private static IngredientToken kitchenToolFirst(CraftingContext context, @Nullable Player player, CuttingBoardRecipe recipe, IngredientToken found) {
+        final List<KitchenItemProvider> providers = context.getItemProviders();
+        // With a player, CFB puts their inventory at index 0; everything after it is kitchen storage.
+        for (int i = player != null ? 1 : 0; i < providers.size(); i++) {
+            final IngredientToken token = providers.get(i).findIngredient(recipe.getTool(), List.of(), CacheHint.NONE);
+            if (token != IngredientToken.EMPTY && !token.peek().isEmpty()) {
+                return token;
+            }
+        }
+        return found;
     }
 
     private static void returnItem(CraftingContext context, IngredientToken token, ItemStack itemStack) {
