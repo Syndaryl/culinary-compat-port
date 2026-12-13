@@ -14,11 +14,6 @@ base {
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 repositories {
-    maven {
-        name = 'Twelve Iterations'
-        url = 'https://maven.twelveiterations.com/repository/maven-public/'
-        content { includeGroup 'net.blay09.mods' }
-    }
     exclusiveContent {
         forRepository {
             maven {
@@ -63,8 +58,8 @@ neoForge {
 
 dependencies {
     // Compile against the APIs, and load them in dev runs.
-    implementation "net.blay09.mods:balm-neoforge:${balm_version}"
-    implementation "net.blay09.mods:cookingforblockheads-neoforge:${cfb_version}"
+    implementation "maven.modrinth:balm:${balm_version}"
+    implementation "maven.modrinth:cooking-for-blockheads:${cfb_version}"
     implementation "maven.modrinth:farmers-delight:${fd_version}"
 }
 
