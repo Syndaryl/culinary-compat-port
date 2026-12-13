@@ -8,6 +8,7 @@ import net.blay09.mods.cookingforblockheads.registry.CookingForBlockheadsRegistr
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.bus.api.IEventBus;
+import vectorwing.farmersdelight.common.crafting.CookingPotRecipe;
 import vectorwing.farmersdelight.common.crafting.CuttingBoardRecipe;
 import vectorwing.farmersdelight.common.registry.ModRecipeTypes;
 
@@ -42,6 +43,8 @@ public final class FdKitchenCompat {
     private static void onPopulateCookingRegistry(PopulateCookingRegistryEvent event) {
         final RecipeType<CuttingBoardRecipe> cutting = ModRecipeTypes.CUTTING.get();
         CookingForBlockheadsAPI.registerKitchenRecipeHandler(CuttingBoardRecipe.class, new CuttingBoardKitchenRecipeHandler());
+        // Replaces CFB's pot handler (registered at its init) so a finished meal is served before more is cooked.
+        CookingForBlockheadsAPI.registerKitchenRecipeHandler(CookingPotRecipe.class, new CookingPotKitchenRecipeHandler());
         CookingForBlockheadsRegistry.registerProcessorRecipeType(cutting, Component.translatable(MISSING_CUTTING_BOARD));
         // Replaces CFB's "Missing cooking pot to cook" so players know the pot needs heat.
         CookingForBlockheadsRegistry.registerProcessorRecipeType(ModRecipeTypes.COOKING.get(), Component.translatable(MISSING_HEATED_POT));

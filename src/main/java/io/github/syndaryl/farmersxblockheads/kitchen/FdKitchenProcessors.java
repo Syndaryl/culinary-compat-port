@@ -97,7 +97,7 @@ public final class FdKitchenProcessors {
             return INACTIVE;
         }
         // Reuse CFB's own pot behaviour: moves the ingredients into the pot, which then cooks them.
-        return new FarmersDelightCookingPotItemProcessor(ModRecipeTypes.COOKING.get(), level, itemHandler);
+        return new PotProcessor(pot, new FarmersDelightCookingPotItemProcessor(ModRecipeTypes.COOKING.get(), level, itemHandler));
     }
 
     @Nullable
