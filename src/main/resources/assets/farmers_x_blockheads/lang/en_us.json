@@ -1,6 +1,7 @@
 {
   "tooltip.farmers_x_blockheads.missing_cutting_board": "Needs a Cutting Board on a counter",
   "tooltip.farmers_x_blockheads.missing_heated_cooking_pot": "Missing a Cooking Pot on a heat source",
+  "tooltip.farmers_x_blockheads.missing_heated_monster_pot": "Missing a Monster Pot on a monster heat source",
   "tooltip.farmers_x_blockheads.missing_fire_cooker": "Missing an Oven, a heated Skillet or a lit Stove",
   "gui.farmers_x_blockheads.served": "Served %s× %s from the cooking pot",
   "gui.farmers_x_blockheads.served_partly": "Served %s× %s; %s more still need a %s",

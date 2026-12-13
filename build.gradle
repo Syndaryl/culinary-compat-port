@@ -61,11 +61,24 @@ neoForge {
     }
 }
 
+configurations {
+    // Mods loaded in dev runs only, not declared as dependencies of the published jar.
+    localRuntime
+    runtimeClasspath.extendsFrom localRuntime
+}
+
 dependencies {
     // Compile against the APIs, and load them in dev runs.
     implementation "maven.modrinth:balm:${balm_version}"
     implementation "maven.modrinth:cooking-for-blockheads:${cfb_version}"
     implementation "maven.modrinth:farmers-delight:${fd_version}"
+
+    // Optional: Dungeons Delight. Compiled against, and loaded in dev runs unless -Pdungeons_delight_runtime=false.
+    compileOnly "maven.modrinth:dungeons_delight:${dd_version}"
+    if (project.findProperty('dungeons_delight_runtime') != 'false') {
+        localRuntime "maven.modrinth:dungeons_delight:${dd_version}"
+        localRuntime "maven.modrinth:runiclib:${runiclib_version}"
+    }
 }
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
@@ -84,6 +97,7 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
             cfb_version_range      : cfb_version_range,
             balm_version_range     : balm_version_range,
             fd_version_range       : fd_version_range,
+            dd_version_range       : dd_version_range,
     ]
     inputs.properties replaceProperties
     expand replaceProperties

@@ -1,5 +1,6 @@
 package io.github.syndaryl.farmersxblockheads.kitchen;
 
+import io.github.syndaryl.farmersxblockheads.compat.dungeonsdelight.DungeonsDelightKitchen;
 import net.blay09.mods.cookingforblockheads.api.IngredientToken;
 import net.blay09.mods.cookingforblockheads.api.KitchenItemProcessor;
 import net.blay09.mods.cookingforblockheads.api.KitchenOperation;
@@ -61,6 +62,10 @@ public final class FdKitchenProcessors {
         event.registerBlockEntity(KITCHEN_ITEM_PROCESSOR, ModBlockEntityTypes.CUTTING_BOARD.get(), (board, ctx) -> cuttingBoard(board));
         // Already a kitchen connector by CFB's tag; this lets it cook too (when lit and uncovered).
         event.registerBlockEntity(KITCHEN_ITEM_PROCESSOR, ModBlockEntityTypes.STOVE.get(), (stove, ctx) -> new FireCookingProcessor.Stove(stove));
+
+        if (FdKitchenCompat.DUNGEONS_DELIGHT) {
+            DungeonsDelightKitchen.registerCapabilities(event);
+        }
     }
 
     /**
@@ -100,7 +105,7 @@ public final class FdKitchenProcessors {
             return INACTIVE;
         }
         // Reuse CFB's own pot behaviour: moves the ingredients into the pot, which then cooks them.
-        return new PotProcessor(pot, new FarmersDelightCookingPotItemProcessor(ModRecipeTypes.COOKING.get(), level, itemHandler));
+        return PotProcessor.of(pot, new FarmersDelightCookingPotItemProcessor(ModRecipeTypes.COOKING.get(), level, itemHandler));
     }
 
     @Nullable
