@@ -1,6 +1,7 @@
 package io.github.syndaryl.farmersxblockheads.gametest;
 
 import io.github.syndaryl.farmersxblockheads.FarmersXBlockheads;
+import io.github.syndaryl.farmersxblockheads.kitchen.FdKitchenCompat;
 import net.blay09.mods.balm.api.container.BalmContainerProvider;
 import net.blay09.mods.cookingforblockheads.block.ModBlocks;
 import net.blay09.mods.cookingforblockheads.crafting.CraftingContext;
@@ -8,6 +9,7 @@ import net.blay09.mods.cookingforblockheads.crafting.CraftingOperation;
 import net.blay09.mods.cookingforblockheads.crafting.KitchenImpl;
 import net.blay09.mods.cookingforblockheads.registry.CookingForBlockheadsRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -82,7 +84,8 @@ public final class KitchenGameTests {
         final var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
         status.toNetwork(buf);
         final var received = net.blay09.mods.cookingforblockheads.crafting.RecipeWithStatus.fromNetwork(buf);
-        helper.assertTrue(received.ingredientOptions().size() == 2 && received.ingredientOptions().stream().noneMatch(java.util.List::isEmpty),
+        final int expected = FdKitchenCompat.EXPANDED_DELIGHT ? 5 : 2; // ED's version: water, 3 wheat, salt
+        helper.assertTrue(received.ingredientOptions().size() == expected && received.ingredientOptions().stream().noneMatch(java.util.List::isEmpty),
                 "preview options " + received.ingredientOptions());
         helper.succeed();
     }
@@ -99,7 +102,12 @@ public final class KitchenGameTests {
         helper.setBlock(2, 1, 1, storage);
         final var cabinet = (BalmContainerProvider) helper.getBlockEntity(new BlockPos(2, 1, 1));
         for (int i = 0; i < cabinetItems.length; i++) {
-            cabinet.getContainer().setItem(i, cabinetItems[i]);
+            final ItemStack item = cabinetItems[i];
+            // Expanded Delight replaces the water dough recipe: water, 3 wheat and salt.
+            cabinet.getContainer().setItem(i, FdKitchenCompat.EXPANDED_DELIGHT && item.is(Items.WHEAT) ? item.copyWithCount(3) : item);
+        }
+        if (FdKitchenCompat.EXPANDED_DELIGHT) {
+            cabinet.getContainer().setItem(cabinetItems.length, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("expandeddelight", "salt"))));
         }
         final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         final KitchenImpl kitchen = new KitchenImpl(helper.getLevel(), helper.absolutePos(new BlockPos(1, 1, 1)));

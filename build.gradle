@@ -79,6 +79,11 @@ dependencies {
         localRuntime "maven.modrinth:dungeons_delight:${dd_version}"
         localRuntime "maven.modrinth:runiclib:${runiclib_version}"
     }
+    // Optional: Expanded Delight. Loaded in dev runs unless -Pexpanded_delight_runtime=false.
+    compileOnly "maven.modrinth:expanded-delight:${ed_version}"
+    if (project.findProperty('expanded_delight_runtime') != 'false') {
+        localRuntime "maven.modrinth:expanded-delight:${ed_version}"
+    }
 }
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
@@ -98,6 +103,7 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
             balm_version_range     : balm_version_range,
             fd_version_range       : fd_version_range,
             dd_version_range       : dd_version_range,
+            ed_version_range       : ed_version_range,
     ]
     inputs.properties replaceProperties
     expand replaceProperties
