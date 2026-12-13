@@ -23,7 +23,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Kitchen checks that need a real level. Run with {@code gradlew runGameTestServer}.
- * Layout: cooking table at (1,1,1), a cabinet holding the test items at (2,1,1), optional block at (0,1,1).
+ * Layout: cooking table at (1,1,1), a cabinet or fridge holding the test items at (2,1,1), optional block at (0,1,1).
+ * A fridge with the Preservation upgrade never gives up its last item, so it can't supply unstackable
+ * water buckets; that is CFB's rule and deliberately left alone.
  */
 @GameTestHolder(FarmersXBlockheads.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -55,12 +57,46 @@ public final class KitchenGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "empty")
+    public static void waterDoughFromFridgeBucket(GameTestHelper helper) {
+        final CraftingOperation operation = waterDoughFrom(helper, ModBlocks.fridges[0], new ItemStack(Items.WHEAT), new ItemStack(Items.WATER_BUCKET));
+        helper.assertTrue(operation.canCraft(), "missing " + operation.getMissingIngredients().size() + " ingredient(s) with a bucket in a fridge");
+        helper.succeed();
+    }
+
+    /** What the client gets for the 3x3 preview after selecting Wheat Dough, sent through the network codec. */
+    @GameTest(template = "empty")
+    public static void waterDoughPreviewHasIngredients(GameTestHelper helper) throws ReflectiveOperationException {
+        waterDough(helper, ModBlocks.sink, new ItemStack(Items.WHEAT));
+        final var player = helper.makeMockServerPlayerInLevel();
+        final var kitchen = new KitchenImpl(helper.getLevel(), helper.absolutePos(new BlockPos(1, 1, 1)));
+        final var menu = new net.blay09.mods.cookingforblockheads.menu.KitchenMenu(
+                net.blay09.mods.cookingforblockheads.menu.ModMenus.cookingTable.get(), 0, player, kitchen);
+        menu.broadcastRecipesForResultItem(new ItemStack(vectorwing.farmersdelight.common.registry.ModItems.WHEAT_DOUGH.get()));
+        final var field = net.blay09.mods.cookingforblockheads.menu.KitchenMenu.class.getDeclaredField("recipesForSelection");
+        field.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        final var selection = (java.util.List<net.blay09.mods.cookingforblockheads.crafting.RecipeWithStatus>) field.get(menu);
+        final var status = selection.stream().filter(it -> it.recipeId().equals(WATER_DOUGH)).findFirst()
+                .orElseThrow(() -> new IllegalStateException("water dough not offered for selection: " + selection));
+        final var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
+        status.toNetwork(buf);
+        final var received = net.blay09.mods.cookingforblockheads.crafting.RecipeWithStatus.fromNetwork(buf);
+        helper.assertTrue(received.ingredientOptions().size() == 2 && received.ingredientOptions().stream().noneMatch(java.util.List::isEmpty),
+                "preview options " + received.ingredientOptions());
+        helper.succeed();
+    }
+
     private static CraftingOperation waterDough(GameTestHelper helper, Block extra, ItemStack... cabinetItems) {
-        helper.setBlock(1, 1, 1, ModBlocks.cookingTable);
-        helper.setBlock(2, 1, 1, ModBlocks.cabinet);
         if (extra != null) {
             helper.setBlock(0, 1, 1, extra);
         }
+        return waterDoughFrom(helper, ModBlocks.cabinet, cabinetItems);
+    }
+
+    private static CraftingOperation waterDoughFrom(GameTestHelper helper, Block storage, ItemStack... cabinetItems) {
+        helper.setBlock(1, 1, 1, ModBlocks.cookingTable);
+        helper.setBlock(2, 1, 1, storage);
         final var cabinet = (BalmContainerProvider) helper.getBlockEntity(new BlockPos(2, 1, 1));
         for (int i = 0; i < cabinetItems.length; i++) {
             cabinet.getContainer().setItem(i, cabinetItems[i]);
