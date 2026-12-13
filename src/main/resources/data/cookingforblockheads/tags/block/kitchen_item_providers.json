@@ -8,6 +8,10 @@
     {
       "id": "dungeonsdelight:wormwood_cabinet",
       "required": false
+    },
+    {
+      "id": "expandeddelight:cinnamon_cabinet",
+      "required": false
     }
   ]
 }

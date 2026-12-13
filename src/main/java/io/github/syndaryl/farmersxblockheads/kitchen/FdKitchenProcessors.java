@@ -1,6 +1,7 @@
 package io.github.syndaryl.farmersxblockheads.kitchen;
 
 import io.github.syndaryl.farmersxblockheads.compat.dungeonsdelight.DungeonsDelightKitchen;
+import io.github.syndaryl.farmersxblockheads.compat.expandeddelight.ExpandedDelightKitchen;
 import net.blay09.mods.cookingforblockheads.api.IngredientToken;
 import net.blay09.mods.cookingforblockheads.api.KitchenItemProcessor;
 import net.blay09.mods.cookingforblockheads.api.KitchenOperation;
@@ -65,6 +66,9 @@ public final class FdKitchenProcessors {
 
         if (FdKitchenCompat.DUNGEONS_DELIGHT) {
             DungeonsDelightKitchen.registerCapabilities(event);
+        }
+        if (FdKitchenCompat.EXPANDED_DELIGHT) {
+            ExpandedDelightKitchen.registerCapabilities(event);
         }
     }
 

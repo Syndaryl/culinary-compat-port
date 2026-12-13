@@ -6,6 +6,7 @@ Port of the FD x CFB part of Culinary Compat (1.20.1, by smokahs, MIT). The 1.20
 - NeoForge 21.1.219, Minecraft 1.21.1, Java 21, ModDevGradle.
 - Needs Balm 21.0.x, CFB 21.1.26 or later, and FD 1.2.0 or later. Gradle gets Balm and CFB from the Modrinth maven.
 - Optional: Dungeons Delight 1.5+ (which needs RunicLib). Dev runs load DD and RunicLib; pass `-Pdungeons_delight_runtime=false` to run without them.
+- Optional: Expanded Delight 0.1.4+. Dev runs load it; pass `-Pexpanded_delight_runtime=false` to run without it.
 
 | Task | Command |
 |---|---|
@@ -33,6 +34,16 @@ With Dungeons Delight (optional):
 | Dungeon stove | Always (connector tag) | Connecting only |
 | Wormwood cabinet | Always (storage tag, by id) | Storage |
 
+With Expanded Delight (optional):
+
+| ED block | Joins the kitchen when | Kitchen uses it for |
+|---|---|---|
+| Juicer | On a CFB counter only, like the cutting board. Needs no heat. | Juicing recipes, the same way as the pot: apple and sugar move into the juicer, and once it's done the next click bottles the juice with a glass bottle from the kitchen and gives it to the player. |
+| Cinnamon cabinet | Always (storage tag, by id) | Storage |
+
+- ED's casks are left out: they ferment in the world, not by recipe.
+- ED replaces FD's water dough recipe with its own (water, 3 wheat, salt). It's a plain shapeless recipe, so the kitchen handles it as is.
+
 - Pots and skillets on CFB blocks, and cutting boards on counters, sit 1px lower so they rest on the surface. This is purely visual.
 - FD wheat dough shows in the kitchen. The water recipe uses a sink, or a water bucket in a cabinet or a plain fridge.
 
@@ -57,14 +68,16 @@ Everything uses CFB 1.21.1's own extension points. Mixins only fill gaps those d
 | Storage | `data/cookingforblockheads/tags/block/kitchen_item_providers.json` | FD cabinets |
 | Listing | `data/cookingforblockheads/tags/item/ingredients.json` | Makes wheat dough count as an ingredient so the kitchen lists it |
 | Dungeons Delight | `compat/dungeonsdelight/` | Monster pot processor and recipe handler. Called from `FdKitchenCompat` and `FdKitchenProcessors` only when `FdKitchenCompat.DUNGEONS_DELIGHT` is true, so no DD class loads without DD. The monster pot needs no `KitchenImplMixin` case: it isn't an FD `CookingPotBlockEntity`, so CFB's fallback never adds it. |
-| Tests | `gametest/KitchenGameTests.java`, `gametest/DungeonsDelightGameTests.java` | Builds small kitchens on a `GameTestServer` and checks that recipes can be crafted, plus the preview data sent to the client |
+| Expanded Delight | `compat/expandeddelight/` | Juicer processor and recipe handler, gated by `FdKitchenCompat.EXPANDED_DELIGHT` |
+| Addon pots | `CheckedPotItemProcessor`, `PotProcessor` | Any pot laid out like FD's (inputs, display, container, output slots), such as the monster pot and the juicer. CFB's processor moves ingredients in; ours adds the "would it still match?" check for addon recipe classes. `PotProcessor` serves the finished result. |
+| Tests | `gametest/KitchenGameTests.java`, `gametest/DungeonsDelightGameTests.java`, `gametest/ExpandedDelightGameTests.java` | Builds small kitchens on a `GameTestServer` and checks that recipes can be crafted, plus the preview data sent to the client |
 
 ## Adding an FD addon
 
 For a mod that adds new FD-style blocks or recipe types:
 
 1. **Recipes on existing FD blocks.** Recipes of FD's own types (pot, cutting board), or plain shaped/shapeless recipes, need nothing. They show up if the result is food or tagged `cookingforblockheads:foods` / `cookingforblockheads:ingredients`. Tag intermediate results (doughs, sauces) as ingredients, not things like straw.
-2. **A new block that cooks.** Register a `KitchenItemProcessor` for its block entity in `FdKitchenProcessors.registerCapabilities`. Return `null` when it shouldn't join, for example when it's off heat. Put any placement rule next to `cookwareJoins`.
+2. **A new block that cooks.** If it's laid out like FD's pot, wrap `CheckedPotItemProcessor` in a `PotProcessor` (see the DD and ED compat). Otherwise register a `KitchenItemProcessor` for its block entity in `FdKitchenProcessors.registerCapabilities`. Return `null` when it shouldn't join, for example when it's off heat. Put any placement rule next to `cookwareJoins`.
 3. **A new recipe type.** Register a `KitchenRecipeHandler` for its recipe class in `FdKitchenCompat.onPopulateCookingRegistry`. Extend the closest CFB handler. Call `registerProcessorRecipeType` so the tooltip says what's missing, and add the text to `en_us.json`.
 4. **A recipe with hidden inputs.** If `getIngredients()` returns an empty or short list, add a case to `KitchenIngredients.extend`. The server and the client preview both use it.
 5. **Keep it optional.** Put the addon's classes in their own `compat/<addon>` package and call them behind a `ModList` check, as `FdKitchenCompat.DUNGEONS_DELIGHT` does. In `build.gradle` use `compileOnly` plus `localRuntime` (dev runs only), and declare it `optional` in `neoforge.mods.toml`. On the Modrinth maven, a version number shared by Fabric and NeoForge builds may resolve to the Fabric jar; use the NeoForge build's version id instead (see `runiclib_version`). GameTests should reference the addon only by id and pass when it is absent.

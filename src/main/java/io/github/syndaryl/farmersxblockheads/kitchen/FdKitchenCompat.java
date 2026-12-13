@@ -11,6 +11,7 @@ import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import io.github.syndaryl.farmersxblockheads.compat.dungeonsdelight.DungeonsDelightKitchen;
+import io.github.syndaryl.farmersxblockheads.compat.expandeddelight.ExpandedDelightKitchen;
 import vectorwing.farmersdelight.common.crafting.CookingPotRecipe;
 import vectorwing.farmersdelight.common.crafting.CuttingBoardRecipe;
 import vectorwing.farmersdelight.common.crafting.DoughRecipe;
@@ -34,6 +35,7 @@ public final class FdKitchenCompat {
 
     /** Optional FD addons. Their compat classes are only touched when the addon is loaded. */
     public static final boolean DUNGEONS_DELIGHT = ModList.get().isLoaded("dungeonsdelight");
+    public static final boolean EXPANDED_DELIGHT = ModList.get().isLoaded("expandeddelight");
 
     private FdKitchenCompat() {
     }
@@ -64,6 +66,9 @@ public final class FdKitchenCompat {
 
         if (DUNGEONS_DELIGHT) {
             DungeonsDelightKitchen.onPopulateCookingRegistry(event);
+        }
+        if (EXPANDED_DELIGHT) {
+            ExpandedDelightKitchen.onPopulateCookingRegistry(event);
         }
     }
 }

@@ -101,7 +101,7 @@ public record PotProcessor(ItemStackHandler inv, Supplier<ItemStack> container, 
         for (KitchenItemProvider provider : context.getItemProviders()) {
             while (taken < count) {
                 final IngredientToken token = provider.findIngredient(container, List.of(), CacheHint.NONE);
-                if (token == IngredientToken.EMPTY || token.consume().isEmpty()) {
+                if (token == null || token == IngredientToken.EMPTY || token.consume().isEmpty()) {
                     break;
                 }
                 taken++;

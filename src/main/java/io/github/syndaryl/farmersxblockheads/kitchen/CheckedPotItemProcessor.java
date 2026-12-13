@@ -1,4 +1,4 @@
-package io.github.syndaryl.farmersxblockheads.compat.dungeonsdelight;
+package io.github.syndaryl.farmersxblockheads.kitchen;
 
 import net.blay09.mods.cookingforblockheads.api.IngredientToken;
 import net.blay09.mods.cookingforblockheads.api.KitchenOperation;
@@ -13,17 +13,18 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.wrapper.RecipeWrapper;
-import net.yirmiri.dungeonsdelight.common.block.monster_pot.MonsterPotRecipe;
 
 import java.util.List;
 import java.util.Optional;
 
 /**
- * CFB's pot processor, which moves ingredients into the pot. CFB only checks "would the pot still cook
- * this recipe with what's already in it?" for FD's own recipe class, so this adds that check for
- * {@link MonsterPotRecipe}. Without it, leftovers could block the recipe and strand the ingredients.
+ * CFB's pot processor (moves ingredients into the input slots) for addon pots laid out like FD's,
+ * such as DD's monster pot and ED's juicer. CFB only checks "would the pot still match this recipe with
+ * what's already in it?" for FD's own recipe class, so this adds that check for any recipe of
+ * {@code recipeType} that matches on a {@link RecipeWrapper}. Without it, leftovers could block the
+ * recipe and strand the ingredients.
  */
-public class MonsterPotItemProcessor extends FarmersDelightCookingPotItemProcessor {
+public class CheckedPotItemProcessor extends FarmersDelightCookingPotItemProcessor {
     private static final KitchenOperation OBSTRUCTED = new KitchenOperation() {
         @Override
         public Optional<Component> getFeedback() {
@@ -31,35 +32,45 @@ public class MonsterPotItemProcessor extends FarmersDelightCookingPotItemProcess
         }
     };
 
+    private final RecipeType<?> recipeType;
     private final Level level;
     private final IItemHandler inputHandler;
+    private final int inputSlots;
 
-    public MonsterPotItemProcessor(RecipeType<?> recipeType, Level level, IItemHandler inputHandler) {
+    public CheckedPotItemProcessor(RecipeType<?> recipeType, Level level, IItemHandler inputHandler, int inputSlots) {
         super(recipeType, level, inputHandler);
+        this.recipeType = recipeType;
         this.level = level;
         this.inputHandler = inputHandler;
+        this.inputSlots = inputSlots;
     }
 
     @Override
     public KitchenOperation processRecipe(Recipe<?> recipe, List<IngredientToken> ingredientTokens) {
-        if (recipe instanceof MonsterPotRecipe monsterRecipe && isObstructed(monsterRecipe, ingredientTokens)) {
+        if (recipe.getType() == recipeType && isObstructed(recipe, ingredientTokens)) {
             return OBSTRUCTED;
         }
         return super.processRecipe(recipe, ingredientTokens);
     }
 
     /** Simulates the insert on a copy of the input slots and asks the recipe if it would still match. */
-    private boolean isObstructed(MonsterPotRecipe recipe, List<IngredientToken> ingredientTokens) {
-        final ItemStackHandler sim = new ItemStackHandler(MonsterPotRecipe.INPUT_SLOTS);
-        for (int i = 0; i < MonsterPotRecipe.INPUT_SLOTS; i++) {
+    @SuppressWarnings("unchecked")
+    private boolean isObstructed(Recipe<?> recipe, List<IngredientToken> ingredientTokens) {
+        final ItemStackHandler sim = new ItemStackHandler(inputSlots);
+        for (int i = 0; i < inputSlots; i++) {
             sim.setStackInSlot(i, inputHandler.getStackInSlot(i).copy());
         }
         for (int i = 0; i < ingredientTokens.size(); i++) {
+            final int slot = KitchenCookingPotRecipeHandler.mapIngredientToSlot(i);
             final ItemStack one = ingredientTokens.get(i).peek().copyWithCount(1);
-            if (!sim.insertItem(KitchenCookingPotRecipeHandler.mapIngredientToSlot(i), one, false).isEmpty()) {
+            if (slot >= inputSlots || !sim.insertItem(slot, one, false).isEmpty()) {
                 return true;
             }
         }
-        return !recipe.matches(new RecipeWrapper(sim), level);
+        try {
+            return !((Recipe<RecipeWrapper>) recipe).matches(new RecipeWrapper(sim), level);
+        } catch (ClassCastException e) {
+            return false; // Not a RecipeWrapper recipe: fall back to CFB's own insert check.
+        }
     }
 }

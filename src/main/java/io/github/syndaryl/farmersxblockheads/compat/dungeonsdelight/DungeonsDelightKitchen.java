@@ -2,6 +2,7 @@ package io.github.syndaryl.farmersxblockheads.compat.dungeonsdelight;
 
 import io.github.syndaryl.farmersxblockheads.FarmersXBlockheads;
 import io.github.syndaryl.farmersxblockheads.kitchen.FdKitchenProcessors;
+import io.github.syndaryl.farmersxblockheads.kitchen.CheckedPotItemProcessor;
 import io.github.syndaryl.farmersxblockheads.kitchen.PotProcessor;
 import net.blay09.mods.cookingforblockheads.api.CookingForBlockheadsAPI;
 import net.blay09.mods.cookingforblockheads.api.KitchenItemProcessor;
@@ -68,6 +69,6 @@ public final class DungeonsDelightKitchen {
         }
         return new PotProcessor(pot.getInventory(), pot::getContainer, MonsterPotBlockEntity.MEAL_DISPLAY_SLOT,
                 MonsterPotBlockEntity.CONTAINER_SLOT, MonsterPotBlockEntity.OUTPUT_SLOT,
-                new MonsterPotItemProcessor(DDRecipeRegistries.MONSTER_COOKING_RECIPE_TYPE.get(), level, itemHandler));
+                new CheckedPotItemProcessor(DDRecipeRegistries.MONSTER_COOKING_RECIPE_TYPE.get(), level, itemHandler, MonsterPotRecipe.INPUT_SLOTS));
     }
 }

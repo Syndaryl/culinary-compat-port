@@ -53,6 +53,13 @@ versionRange = "${dd_version_range}"
 ordering = "AFTER"
 side = "BOTH"
 
+[[dependencies.${mod_id}]]
+modId = "expandeddelight"
+type = "optional"
+versionRange = "${ed_version_range}"
+ordering = "AFTER"
+side = "BOTH"
+
 # Kitchen recipe support (cutting tool as a kitchen ingredient).
 [[mixins]]
 config = "farmers_x_blockheads.kitchen.mixins.json"
