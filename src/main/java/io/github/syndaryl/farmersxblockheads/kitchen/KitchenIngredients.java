@@ -3,7 +3,10 @@ package io.github.syndaryl.farmersxblockheads.kitchen;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.common.Tags;
 import vectorwing.farmersdelight.common.crafting.CuttingBoardRecipe;
+import vectorwing.farmersdelight.common.crafting.DoughRecipe;
 
 /**
  * The ingredient list the kitchen sees for a recipe. CFB builds its ingredient search, missing-item
@@ -26,6 +29,10 @@ public final class KitchenIngredients {
             extended.add(original.get(0));
             extended.add(cutting.getTool());
             return extended;
+        }
+        // FD's water dough lists no ingredients; these match what its recipe accepts.
+        if (recipe instanceof DoughRecipe && original.isEmpty()) {
+            return NonNullList.of(Ingredient.EMPTY, Ingredient.of(Items.WHEAT), Ingredient.of(Tags.Items.BUCKETS_WATER));
         }
         return original;
     }

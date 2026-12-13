@@ -11,6 +11,7 @@ import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.neoforged.bus.api.IEventBus;
 import vectorwing.farmersdelight.common.crafting.CookingPotRecipe;
 import vectorwing.farmersdelight.common.crafting.CuttingBoardRecipe;
+import vectorwing.farmersdelight.common.crafting.DoughRecipe;
 import vectorwing.farmersdelight.common.registry.ModRecipeTypes;
 
 /**
@@ -47,6 +48,7 @@ public final class FdKitchenCompat {
         CookingForBlockheadsAPI.registerKitchenRecipeHandler(CuttingBoardRecipe.class, new CuttingBoardKitchenRecipeHandler());
         // Replaces CFB's pot handler (registered at its init) so a finished meal is served before more is cooked.
         CookingForBlockheadsAPI.registerKitchenRecipeHandler(CookingPotRecipe.class, new CookingPotKitchenRecipeHandler());
+        CookingForBlockheadsAPI.registerKitchenRecipeHandler(DoughRecipe.class, new DoughKitchenRecipeHandler());
         // Skillets and stoves take furnace recipes; a busy one passes the click to the next cooker.
         CookingForBlockheadsAPI.registerKitchenRecipeHandler(SmeltingRecipe.class, new SmeltingKitchenRecipeHandler());
         CookingForBlockheadsRegistry.registerProcessorRecipeType(RecipeType.SMELTING, Component.translatable(MISSING_FIRE_COOKER));

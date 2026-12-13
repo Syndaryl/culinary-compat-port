@@ -8,6 +8,7 @@
     "CraftingOperationMixin",
     "CookwareShapeMixin",
     "CuttingBoardBlockMixin",
+    "DoughRecipeMixin",
     "KitchenImplMixin",
     "KitchenMenuMixin"
   ],
