@@ -7,6 +7,7 @@ Port of the FD x CFB part of Culinary Compat (1.20.1, by smokahs, MIT). The 1.20
 - Needs Balm 21.0.x, CFB 21.1.26 or later, and FD 1.2.0 or later. Gradle gets Balm and CFB from the Modrinth maven.
 - Optional: Dungeons Delight 1.5+ (which needs RunicLib). Dev runs load DD and RunicLib; pass `-Pdungeons_delight_runtime=false` to run without them.
 - Optional: Expanded Delight 0.1.4+. Dev runs load it; pass `-Pexpanded_delight_runtime=false` to run without it.
+- Optional: Miner's Delight 1.4.5+ (which needs Lodestone). Dev runs load both; pass `-Pminers_delight_runtime=false` to run without them.
 
 | Task | Command |
 |---|---|
@@ -44,12 +45,25 @@ With Expanded Delight (optional):
 - ED's casks are left out: they ferment in the world, not by recipe.
 - ED replaces FD's water dough recipe with its own (water, 3 wheat, salt). It's a plain shapeless recipe, so the kitchen handles it as is.
 
+With Miner's Delight (optional):
+
+| MD block | Joins the kitchen when | Kitchen uses it for |
+|---|---|---|
+| Copper pot | On a heat source or a CFB block, like the FD pot | FD pot recipes with up to 4 ingredients. Soups come out as MD's cup versions, served in copper cups. |
+| Sticky basket | Always (storage tag, by id) | Storage |
+
+All pots (FD, monster pot, juicer, copper pot):
+- **Every pot is tried.** Clicking a pot recipe serves a pot already holding that meal; else starts it in the first pot that can take it (heated, not busy with something else, enough slots); else serves any other finished meal to free a pot; else says why no pot could (for example "Copper Pot only has room for 4 ingredients").
+- **A meal still in a pot is an ingredient.** Tomato sauce left in a pot can go straight into pasta with meatballs. Using it takes its container too (bowl, cup, bottle), from the pot's container slot or kitchen storage, because the next recipe gives that container back. No container in the kitchen, no meal: the kitchen never makes free bowls. A copper cup soup only counts as the cup version, not as FD's bowl version.
+- **Nothing gets stranded.** The ingredients go in all at once or not at all.
+
 - Pots and skillets on CFB blocks, and cutting boards on counters, sit 1px lower so they rest on the surface. This is purely visual.
 - FD wheat dough shows in the kitchen. The water recipe uses a sink, or a water bucket in a cabinet or a plain fridge.
 
 Known limits, both CFB's own rules, left as is:
 - A fridge with the Preservation upgrade keeps the last item of every stack, so it never gives up a water bucket.
 - The kitchen lists only food or ingredient results. FD's straw, tree bark and log stripping don't appear.
+- With one item that fits two of a recipe's ingredients (FD's vegetable noodles: "carrot" and "any vegetable but melon"), CFB can hand that one item to both, even with another vegetable in storage. The pot then refuses with "couldn't fetch every ingredient" and nothing is lost.
 
 ## How it works
 
@@ -59,7 +73,8 @@ Everything uses CFB 1.21.1's own extension points. Mixins only fill gaps those d
 |---|---|---|
 | Wiring | `kitchen/FdKitchenCompat.java` | Registers the block capabilities. On every `PopulateCookingRegistryEvent`, registers our recipe handlers and the "missing X" tooltips. The event fires after CFB's own FD addon, so our handlers replace CFB's for the same recipe class. |
 | Block parts | `kitchen/FdKitchenProcessors.java` | Gives FD block entities CFB's `KitchenItemProcessor` capability. Returning `null` keeps a block out of the kitchen. Also holds the join rules (`cookwareJoins`, `onCounter`). |
-| Pot | `PotProcessor`, `CookingPotKitchenRecipeHandler` | Wraps CFB's pot processor, and serves a finished meal before cooking more |
+| Pots | `PotProcessor`, `PotSlots`, `CheckedPotItemProcessor`, `CookingPotKitchenRecipeHandler` | One set of classes for every pot laid out like FD's (inputs, meal, container, output slots). `PotSlots` says where things are; `CheckedPotItemProcessor` moves ingredients in, all or nothing, after checking the pot has room and would still match; `PotProcessor` serves; `CookingPotKitchenRecipeHandler.serveOrCook` picks the pot (every pot recipe handler calls it). |
+| Meals as ingredients | `PotMealProvider` | A `kitchen_item_provider` capability on every pot, under the same join rule as its processor. Offers the meal slot, charging one container per serving. |
 | Skillet, stove | `FireCookingProcessor`, `SmeltingKitchenRecipeHandler` | Fire cooking for `RecipeType.SMELTING`. Tries each skillet and stove in turn; CFB's oven still works as before. |
 | Cutting board | `CuttingBoardKitchenRecipeHandler` | Instant cut, uses the kitchen knife first |
 | Dough | `DoughKitchenRecipeHandler`, `mixin/kitchen/DoughRecipeMixin` | Handles FD's custom `DoughRecipe`, and gives it a result item so CFB can list it |
@@ -69,15 +84,15 @@ Everything uses CFB 1.21.1's own extension points. Mixins only fill gaps those d
 | Listing | `data/cookingforblockheads/tags/item/ingredients.json` | Makes wheat dough count as an ingredient so the kitchen lists it |
 | Dungeons Delight | `compat/dungeonsdelight/` | Monster pot processor and recipe handler. Called from `FdKitchenCompat` and `FdKitchenProcessors` only when `FdKitchenCompat.DUNGEONS_DELIGHT` is true, so no DD class loads without DD. The monster pot needs no `KitchenImplMixin` case: it isn't an FD `CookingPotBlockEntity`, so CFB's fallback never adds it. |
 | Expanded Delight | `compat/expandeddelight/` | Juicer processor and recipe handler, gated by `FdKitchenCompat.EXPANDED_DELIGHT` |
-| Addon pots | `CheckedPotItemProcessor`, `PotProcessor` | Any pot laid out like FD's (inputs, display, container, output slots), such as the monster pot and the juicer. CFB's processor moves ingredients in; ours adds the "would it still match?" check for addon recipe classes. `PotProcessor` serves the finished result. |
-| Tests | `gametest/KitchenGameTests.java`, `gametest/DungeonsDelightGameTests.java`, `gametest/ExpandedDelightGameTests.java` | Builds small kitchens on a `GameTestServer` and checks that recipes can be crafted, plus the preview data sent to the client |
+| Miner's Delight | `compat/minersdelight/` | Copper pot processor and meal provider (cup variants through `PotSlots.mealFor`), gated by `FdKitchenCompat.MINERS_DELIGHT`. Its recipes are FD's own, so no new handler. |
+| Tests | `gametest/KitchenGameTests.java`, `gametest/DungeonsDelightGameTests.java`, `gametest/ExpandedDelightGameTests.java`, `gametest/PotGameTests.java` | Builds small kitchens on a `GameTestServer` and checks that recipes can be crafted, plus the preview data sent to the client |
 
 ## Adding an FD addon
 
 For a mod that adds new FD-style blocks or recipe types:
 
 1. **Recipes on existing FD blocks.** Recipes of FD's own types (pot, cutting board), or plain shaped/shapeless recipes, need nothing. They show up if the result is food or tagged `cookingforblockheads:foods` / `cookingforblockheads:ingredients`. Tag intermediate results (doughs, sauces) as ingredients, not things like straw.
-2. **A new block that cooks.** If it's laid out like FD's pot, wrap `CheckedPotItemProcessor` in a `PotProcessor` (see the DD and ED compat). Otherwise register a `KitchenItemProcessor` for its block entity in `FdKitchenProcessors.registerCapabilities`. Return `null` when it shouldn't join, for example when it's off heat. Put any placement rule next to `cookwareJoins`.
+2. **A new block that cooks.** If it's laid out like FD's pot, describe it with `PotSlots`, register a `PotProcessor` wrapping a `CheckedPotItemProcessor`, and a `PotMealProvider` under the same join rule (see the DD, ED and MD compat). Otherwise register a `KitchenItemProcessor` for its block entity in `FdKitchenProcessors.registerCapabilities`. Return `null` when it shouldn't join, for example when it's off heat. Put any placement rule next to `cookwareJoins`.
 3. **A new recipe type.** Register a `KitchenRecipeHandler` for its recipe class in `FdKitchenCompat.onPopulateCookingRegistry`. Extend the closest CFB handler. Call `registerProcessorRecipeType` so the tooltip says what's missing, and add the text to `en_us.json`.
 4. **A recipe with hidden inputs.** If `getIngredients()` returns an empty or short list, add a case to `KitchenIngredients.extend`. The server and the client preview both use it.
 5. **Keep it optional.** Put the addon's classes in their own `compat/<addon>` package and call them behind a `ModList` check, as `FdKitchenCompat.DUNGEONS_DELIGHT` does. In `build.gradle` use `compileOnly` plus `localRuntime` (dev runs only), and declare it `optional` in `neoforge.mods.toml`. On the Modrinth maven, a version number shared by Fabric and NeoForge builds may resolve to the Fabric jar; use the NeoForge build's version id instead (see `runiclib_version`). GameTests should reference the addon only by id and pass when it is absent.

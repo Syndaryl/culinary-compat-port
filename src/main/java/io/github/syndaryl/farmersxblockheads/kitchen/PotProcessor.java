@@ -12,32 +12,22 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.neoforge.items.ItemStackHandler;
-import vectorwing.farmersdelight.common.block.entity.CookingPotBlockEntity;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Supplier;
 
 /**
- * A heated cooking pot in the kitchen. Cooking is CFB's own processor (moves ingredients into the pot);
- * this adds serving: plating a finished meal with containers from the kitchen and giving it to the player.
- *
- * <p>Works for any pot laid out like FD's (meal display, container and output slots in one inventory),
- * such as Dungeons Delight's monster pot.
- *
- * @param container the container the current meal needs (empty if none)
+ * A heated pot in the kitchen. Cooking moves the ingredients into the pot (CFB's processor, with our
+ * {@link CheckedPotItemProcessor} checks); serving plates a finished meal with containers from the kitchen
+ * and gives it to the player.
  */
-public record PotProcessor(ItemStackHandler inv, Supplier<ItemStack> container, int mealSlot, int containerSlot, int outputSlot,
-                           KitchenItemProcessor cooking) implements KitchenItemProcessor {
-
-    public static PotProcessor of(CookingPotBlockEntity pot, KitchenItemProcessor cooking) {
-        return new PotProcessor(pot.getInventory(), pot::getContainer, CookingPotBlockEntity.MEAL_DISPLAY_SLOT,
-                CookingPotBlockEntity.CONTAINER_SLOT, CookingPotBlockEntity.OUTPUT_SLOT, cooking);
-    }
-
+public record PotProcessor(PotSlots pot, CheckedPotItemProcessor cooking) implements KitchenItemProcessor {
     public static final String SERVED = "gui.farmers_x_blockheads.served";
     public static final String SERVED_PARTLY = "gui.farmers_x_blockheads.served_partly";
     public static final String NEEDS_CONTAINER = "gui.farmers_x_blockheads.needs_container";
+    public static final String MOVED_TO_POT = "gui.farmers_x_blockheads.moved_to_pot";
+    public static final String HOLDING_MEAL = "gui.farmers_x_blockheads.holding_meal";
 
     @Override
     public boolean canProcess(RecipeType<?> recipeType) {
@@ -46,12 +36,35 @@ public record PotProcessor(ItemStackHandler inv, Supplier<ItemStack> container, 
 
     @Override
     public KitchenOperation processRecipe(Recipe<?> recipe, List<IngredientToken> ingredientTokens) {
-        return cooking.processRecipe(recipe, ingredientTokens);
+        final KitchenOperation operation = cooking.processRecipe(recipe, ingredientTokens);
+        return operation == CheckedPotItemProcessor.MOVED
+                ? feedback(Component.translatable(MOVED_TO_POT, pot.name()).withStyle(ChatFormatting.YELLOW)) : operation;
     }
 
-    /** A meal waiting to be plated, or plated meals FD already moved to the output slot. */
+    /** A meal waiting to be plated, or plated meals already moved to the output slot. */
     public boolean hasFinishedMeal() {
-        return !inv.getStackInSlot(mealSlot).isEmpty() || !inv.getStackInSlot(outputSlot).isEmpty();
+        return !inv().getStackInSlot(pot.mealSlot()).isEmpty() || !inv().getStackInSlot(pot.outputSlot()).isEmpty();
+    }
+
+    /** Whether the pot holds the meal this recipe makes, ready to serve. */
+    public boolean holdsMealFor(ItemStack result) {
+        return pot.holds(result);
+    }
+
+    /** Why the pot can't start this recipe now, or null if it can. Changes nothing. */
+    @Nullable
+    public Component refusal(Recipe<?> recipe, List<IngredientToken> ingredientTokens, ItemStack result) {
+        final ItemStack meal = pot.meal();
+        // A meal the recipe itself uses up (as an ingredient for this stage) doesn't block the pot.
+        final boolean mealUsedUp = meal.getCount() <= PotMealProvider.servingsFrom(ingredientTokens, pot.inv());
+        if (!meal.isEmpty() && !mealUsedUp && !ItemStack.isSameItem(meal, pot.mealFor().apply(result))) {
+            return Component.translatable(HOLDING_MEAL, pot.name(), meal.getHoverName());
+        }
+        return cooking.refusal(recipe, ingredientTokens, pot.name());
+    }
+
+    private ItemStackHandler inv() {
+        return pot.inv();
     }
 
     /** Serves everything finished in the pot to the player. Moves no ingredients. */
@@ -59,7 +72,9 @@ public record PotProcessor(ItemStackHandler inv, Supplier<ItemStack> container, 
         int served = 0;
         Component name = null;
 
-        final ItemStack output = inv.extractItem(outputSlot, 64, false);
+        final ItemStackHandler inv = inv();
+        final int mealSlot = pot.mealSlot();
+        final ItemStack output = inv.extractItem(pot.outputSlot(), 64, false);
         if (!output.isEmpty()) {
             served += output.getCount();
             name = output.getHoverName();
@@ -67,7 +82,7 @@ public record PotProcessor(ItemStackHandler inv, Supplier<ItemStack> container, 
         }
 
         final ItemStack meal = inv.getStackInSlot(mealSlot);
-        final ItemStack container = this.container.get();
+        final ItemStack container = pot.container().get();
         int unplated = 0;
         if (!meal.isEmpty()) {
             final int wanted = meal.getCount();
@@ -95,8 +110,8 @@ public record PotProcessor(ItemStackHandler inv, Supplier<ItemStack> container, 
     /** Takes up to {@code count} containers: first any already in the pot's container slot, then from the kitchen. */
     private int takeContainers(CraftingContext context, ItemStack container, int count) {
         int taken = 0;
-        if (ItemStack.isSameItemSameComponents(inv.getStackInSlot(containerSlot), container)) {
-            taken += inv.extractItem(containerSlot, count, false).getCount();
+        if (ItemStack.isSameItemSameComponents(inv().getStackInSlot(pot.containerSlot()), container)) {
+            taken += inv().extractItem(pot.containerSlot(), count, false).getCount();
         }
         for (KitchenItemProvider provider : context.getItemProviders()) {
             while (taken < count) {
@@ -114,11 +129,11 @@ public record PotProcessor(ItemStackHandler inv, Supplier<ItemStack> container, 
     private void give(CraftingContext context, ItemStack stack) {
         final ItemStack rest = context.restore(stack);
         if (!rest.isEmpty()) {
-            inv.insertItem(outputSlot, rest, false);
+            inv().insertItem(pot.outputSlot(), rest, false);
         }
     }
 
-    private static KitchenOperation feedback(Component message) {
+    public static KitchenOperation feedback(Component message) {
         return new KitchenOperation() {
             @Override
             public Optional<Component> getFeedback() {

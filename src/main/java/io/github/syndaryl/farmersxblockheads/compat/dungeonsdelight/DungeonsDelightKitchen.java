@@ -4,6 +4,7 @@ import io.github.syndaryl.farmersxblockheads.FarmersXBlockheads;
 import io.github.syndaryl.farmersxblockheads.kitchen.FdKitchenProcessors;
 import io.github.syndaryl.farmersxblockheads.kitchen.CheckedPotItemProcessor;
 import io.github.syndaryl.farmersxblockheads.kitchen.PotProcessor;
+import io.github.syndaryl.farmersxblockheads.kitchen.PotSlots;
 import net.blay09.mods.cookingforblockheads.api.CookingForBlockheadsAPI;
 import net.blay09.mods.cookingforblockheads.api.KitchenItemProcessor;
 import net.blay09.mods.cookingforblockheads.api.event.PopulateCookingRegistryEvent;
@@ -39,6 +40,9 @@ public final class DungeonsDelightKitchen {
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(FdKitchenProcessors.KITCHEN_ITEM_PROCESSOR, DDBlockEntities.MONSTER_COOKING_POT.get(), (pot, ctx) -> monsterPot(pot));
+        event.registerBlockEntity(FdKitchenProcessors.KITCHEN_ITEM_PROVIDER, DDBlockEntities.MONSTER_COOKING_POT.get(), (pot, ctx) -> pot.getLevel() != null
+                && FdKitchenProcessors.cookwareJoins(pot.getLevel(), pot.getBlockPos(), pot.isHeated(pot.getLevel(), pot.getBlockPos()))
+                ? FdKitchenProcessors.mealProvider(pot, slots(pot)) : null);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -67,8 +71,12 @@ public final class DungeonsDelightKitchen {
         if (itemHandler == null) {
             return FdKitchenProcessors.INACTIVE;
         }
-        return new PotProcessor(pot.getInventory(), pot::getContainer, MonsterPotBlockEntity.MEAL_DISPLAY_SLOT,
-                MonsterPotBlockEntity.CONTAINER_SLOT, MonsterPotBlockEntity.OUTPUT_SLOT,
+        return new PotProcessor(slots(pot),
                 new CheckedPotItemProcessor(DDRecipeRegistries.MONSTER_COOKING_RECIPE_TYPE.get(), level, itemHandler, MonsterPotRecipe.INPUT_SLOTS));
+    }
+
+    static PotSlots slots(MonsterPotBlockEntity pot) {
+        return PotSlots.of(pot, pot.getInventory(), pot::getContainer, MonsterPotBlockEntity.MEAL_DISPLAY_SLOT,
+                MonsterPotBlockEntity.CONTAINER_SLOT, MonsterPotBlockEntity.OUTPUT_SLOT);
     }
 }

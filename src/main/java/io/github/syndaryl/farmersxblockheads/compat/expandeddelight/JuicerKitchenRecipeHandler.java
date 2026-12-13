@@ -20,6 +20,6 @@ public class JuicerKitchenRecipeHandler implements KitchenRecipeHandler<JuicerRe
 
     @Override
     public ItemStack assemble(CraftingContext context, JuicerRecipe recipe, List<IngredientToken> ingredientTokens, RegistryAccess registryAccess) {
-        return CookingPotKitchenRecipeHandler.serveOrCook(context, recipe, ingredientTokens);
+        return CookingPotKitchenRecipeHandler.serveOrCook(context, recipe, ingredientTokens, registryAccess);
     }
 }

@@ -84,6 +84,12 @@ dependencies {
     if (project.findProperty('expanded_delight_runtime') != 'false') {
         localRuntime "maven.modrinth:expanded-delight:${ed_version}"
     }
+    // Optional: Miner's Delight (needs Lodestone). Loaded in dev runs unless -Pminers_delight_runtime=false.
+    compileOnly "maven.modrinth:miners-delight:${md_version}"
+    if (project.findProperty('miners_delight_runtime') != 'false') {
+        localRuntime "maven.modrinth:miners-delight:${md_version}"
+        localRuntime "maven.modrinth:lodestonelib:${lodestone_version}"
+    }
 }
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
@@ -104,6 +110,7 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
             fd_version_range       : fd_version_range,
             dd_version_range       : dd_version_range,
             ed_version_range       : ed_version_range,
+            md_version_range       : md_version_range,
     ]
     inputs.properties replaceProperties
     expand replaceProperties
