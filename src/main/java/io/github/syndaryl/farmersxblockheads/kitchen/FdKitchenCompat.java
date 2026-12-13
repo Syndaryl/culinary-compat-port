@@ -36,6 +36,7 @@ public final class FdKitchenCompat {
     /** Optional FD addons. Their compat classes are only touched when the addon is loaded. */
     public static final boolean DUNGEONS_DELIGHT = ModList.get().isLoaded("dungeonsdelight");
     public static final boolean EXPANDED_DELIGHT = ModList.get().isLoaded("expandeddelight");
+    public static final boolean MINERS_DELIGHT = ModList.get().isLoaded("minersdelight");
 
     private FdKitchenCompat() {
     }

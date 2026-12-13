@@ -12,6 +12,10 @@
     {
       "id": "expandeddelight:cinnamon_cabinet",
       "required": false
+    },
+    {
+      "id": "minersdelight:sticky_basket",
+      "required": false
     }
   ]
 }

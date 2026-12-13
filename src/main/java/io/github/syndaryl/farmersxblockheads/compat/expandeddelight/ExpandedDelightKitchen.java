@@ -8,6 +8,7 @@ import io.github.syndaryl.farmersxblockheads.FarmersXBlockheads;
 import io.github.syndaryl.farmersxblockheads.kitchen.CheckedPotItemProcessor;
 import io.github.syndaryl.farmersxblockheads.kitchen.FdKitchenProcessors;
 import io.github.syndaryl.farmersxblockheads.kitchen.PotProcessor;
+import io.github.syndaryl.farmersxblockheads.kitchen.PotSlots;
 import net.blay09.mods.cookingforblockheads.api.CookingForBlockheadsAPI;
 import net.blay09.mods.cookingforblockheads.api.KitchenItemProcessor;
 import net.blay09.mods.cookingforblockheads.api.event.PopulateCookingRegistryEvent;
@@ -40,6 +41,8 @@ public final class ExpandedDelightKitchen {
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(FdKitchenProcessors.KITCHEN_ITEM_PROCESSOR, EDBlockEntityTypes.JUICER.get(), (juicer, ctx) -> juicer(juicer));
+        event.registerBlockEntity(FdKitchenProcessors.KITCHEN_ITEM_PROVIDER, EDBlockEntityTypes.JUICER.get(), (juicer, ctx) -> juicer.getLevel() != null
+                && FdKitchenProcessors.onCounter(juicer.getLevel(), juicer.getBlockPos()) ? FdKitchenProcessors.mealProvider(juicer, slots(juicer)) : null);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -61,8 +64,12 @@ public final class ExpandedDelightKitchen {
         if (itemHandler == null) {
             return FdKitchenProcessors.INACTIVE;
         }
-        return new PotProcessor(juicer.getInventory(), juicer::getContainer, JuicerBlockEntity.MEAL_DISPLAY_SLOT,
-                JuicerBlockEntity.CONTAINER_SLOT, JuicerBlockEntity.OUTPUT_SLOT,
+        return new PotProcessor(slots(juicer),
                 new CheckedPotItemProcessor(EDRecipeTypes.JUICING.get(), level, itemHandler, JuicerRecipe.INPUT_SLOTS));
+    }
+
+    static PotSlots slots(JuicerBlockEntity juicer) {
+        return PotSlots.of(juicer, juicer.getInventory(), juicer::getContainer, JuicerBlockEntity.MEAL_DISPLAY_SLOT,
+                JuicerBlockEntity.CONTAINER_SLOT, JuicerBlockEntity.OUTPUT_SLOT);
     }
 }

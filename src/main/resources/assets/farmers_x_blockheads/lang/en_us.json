@@ -7,6 +7,12 @@
   "gui.farmers_x_blockheads.served": "Served %s× %s",
   "gui.farmers_x_blockheads.served_partly": "Served %s× %s; %s more still need a %s",
   "gui.farmers_x_blockheads.needs_container": "%3$s is ready: needs %1$s× %2$s to serve it",
+  "gui.farmers_x_blockheads.moved_to_pot": "Moved to %s",
+  "gui.farmers_x_blockheads.holding_meal": "%s is holding %s: serve it first",
+  "gui.farmers_x_blockheads.too_many_ingredients": "%s only has room for %s ingredients",
+  "gui.farmers_x_blockheads.unsupported_ingredient": "The kitchen couldn't fetch every ingredient of this recipe",
+  "gui.farmers_x_blockheads.still_cooking": "%s is still cooking something else",
+  "gui.farmers_x_blockheads.no_free_pot": "No pot can take this right now",
   "gui.farmers_x_blockheads.moved_to": "Moved %s× %s to %s",
   "gui.farmers_x_blockheads.cannot_fire_cook": "%s can't be cooked on a Skillet or Stove",
   "gui.farmers_x_blockheads.fire_cooking_busy": "Every Skillet and Stove is busy"
